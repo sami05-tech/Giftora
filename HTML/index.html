@@ -416,6 +416,81 @@
         .instagram-btn {
             background: #E1306C;
         }
+
+
+        /* ===== BRANDS WE DEAL WITH ===== */
+
+        .brands-section {
+            background: #fffaf8;
+            padding: 35px 0 10px;
+            overflow: hidden;
+        }
+
+        .brands-slider {
+            width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+            cursor: grab;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            user-select: none;
+            touch-action: pan-y;
+             margin-bottom: 0;
+        }
+
+        .brands-slider::-webkit-scrollbar {
+            display: none;
+        }
+
+        .brands-slider:active {
+            cursor: grabbing;
+        }
+
+        .brands-track {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+            width: max-content;
+        }
+
+        .brand-item {
+            width: 175px;
+            height: 110px;
+            flex: 0 0 175px;
+            background: #fff;
+            border: 1px solid #f0e4e8;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            box-shadow: 0 5px 18px rgba(73, 39, 50, 0.05);
+        }
+
+        .brand-item img {
+            max-width: 100%;
+            max-height: 75px;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            pointer-events: none;
+        }
+
+        @media (max-width: 768px) {
+            .brands-section {
+                padding: 40px 0;
+            }
+
+            .brand-item {
+                width: 135px;
+                height: 90px;
+                flex-basis: 135px;
+            }
+
+            .brand-item img {
+                max-height: 65px;
+            }
+        }
     </style>
 </head>
 
@@ -617,8 +692,67 @@
         </div>
     </section>
 
+    <!-- BRANDS WE DEAL WITH -->
+    <section class="brands-section">
+        <div class="container">
+            <div class="text-center mb-4">
+                <h2 class="section-title">Brands We Deal With</h2>
+            </div>
+
+            <div class="brands-slider" id="brandsSlider">
+                <div class="brands-track" id="brandsTrack">
+
+                    <div class="brand-item">
+                        <img src="../Image/Brands/crompton.png" alt="Crompton">
+                    </div>
+
+                    <div class="brand-item">
+                        <img src="../Image/Brands/philips.png" alt="Philips">
+                    </div>
+
+                    <div class="brand-item">
+                        <img src="../Image/Brands/milton.png" alt="Milton">
+                    </div>
+
+                    <div class="brand-item">
+                        <img src="../Image/Brands/borosil.png" alt="Borosil">
+                    </div>
+
+                    <div class="brand-item">
+                        <img src="../Image/Brands/prestige.png" alt="Prestige">
+                    </div>
+
+                    <div class="brand-item">
+                        <img src="../Image/Brands/portronics.png" alt="Portronics">
+                    </div>
+
+                    <div class="brand-item">
+                        <img src="../Image/Brands/swiss-military.png" alt="Swiss Military">
+                    </div>
+
+                    <div class="brand-item">
+                        <img src="../Image/Brands/pierre-cardin.png" alt="Pierre Cardin">
+                    </div>
+
+                    <div class="brand-item">
+                        <img src="../Image/Brands/suhana.png" alt="Suhana">
+                    </div>
+
+                    <div class="brand-item">
+                        <img src="../Image/Brands/mothers-recipe.png" alt="Mother's Recipe">
+                    </div>
+
+                    <div class="brand-item">
+                        <img src="../Image/Brands/bajaj.png" alt="Bajaj">
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- CATEGORIES -->
-    <section id="categories" class="py-5">
+    <section id="categories" class="pt-4 pb-5">
         <div class="container py-5">
             <div class="text-center mb-5">
                 <div class="text-uppercase small fw-semibold" style="letter-spacing:2px;color:#a64f6c;">
@@ -963,6 +1097,64 @@
         </a>
 
     </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const slider = document.getElementById("brandsSlider");
+            const track = document.getElementById("brandsTrack");
+
+            if (!slider || !track) return;
+
+            // Duplicate logos for continuous scrolling
+            track.innerHTML += track.innerHTML;
+
+            let autoScroll = true;
+            let isDragging = false;
+            let startX = 0;
+            let startScrollLeft = 0;
+            let animationFrame;
+
+            function moveSlider() {
+                if (autoScroll && !isDragging) {
+                    slider.scrollLeft += 0.6;
+
+                    if (slider.scrollLeft >= track.scrollWidth / 2) {
+                        slider.scrollLeft = 0;
+                    }
+                }
+
+                animationFrame = requestAnimationFrame(moveSlider);
+            }
+
+            slider.addEventListener("pointerdown", function (e) {
+                isDragging = true;
+                autoScroll = false;
+                startX = e.clientX;
+                startScrollLeft = slider.scrollLeft;
+                slider.setPointerCapture(e.pointerId);
+            });
+
+            slider.addEventListener("pointermove", function (e) {
+                if (!isDragging) return;
+
+                const distance = e.clientX - startX;
+                slider.scrollLeft = startScrollLeft - distance;
+            });
+
+            function stopDragging() {
+                isDragging = false;
+                autoScroll = true;
+            }
+
+            slider.addEventListener("pointerup", stopDragging);
+            slider.addEventListener("pointercancel", stopDragging);
+            slider.addEventListener("lostpointercapture", stopDragging);
+
+            moveSlider();
+
+        });
+    </script>
 
 </body>
 

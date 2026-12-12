@@ -1,0 +1,71 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giftora | Product Catalogue</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #fffaf8;
+        }
+
+        .viewer-header {
+            background: #8e3f5b;
+            color: white;
+            padding: 14px 18px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        #pdfFrame {
+            width: 100%;
+            height: calc(100vh - 52px);
+            border: none;
+            display: block;
+            background: white;
+        }
+
+        #errorMessage {
+            padding: 25px;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="viewer-header">
+        Giftora - Product Catalogue
+    </div>
+
+    <iframe id="pdfFrame" title="Product PDF Catalogue"></iframe>
+
+    <p id="errorMessage" hidden>
+        Catalogue could not be opened.
+    </p>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const file = params.get("file");
+
+        if (file && file.startsWith("../PDF/") &&
+            !file.includes("..", 3)) {
+
+            document.getElementById("pdfFrame").src = file;
+
+        } else {
+            document.getElementById("pdfFrame").hidden = true;
+            document.getElementById("errorMessage").hidden = false;
+        }
+    </script>
+
+</body>
+</html>

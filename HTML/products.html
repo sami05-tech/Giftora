@@ -420,7 +420,10 @@
                 return;
             }
 
-            window.open(card.dataset.pdf, "_blank");
+            window.open(
+                "pdf-viewer.html?file=" + encodeURIComponent(card.dataset.pdf),
+                "_blank"
+            );
 
         });
 

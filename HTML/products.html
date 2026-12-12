@@ -237,27 +237,32 @@
             {
                 name: "Premium Gift Hamper",
                 image: "01-corporate-gift-hamper.jpg",
-                description: "A perfect blend of utility and style."
+                description: "A perfect blend of utility and style.",
+                pdf: "../PDF/Giftora_Premium_Gift_Hamper.pdf"
             },
             {
                 name: "Insulated Water Bottle",
                 image: "02-insulated-bottle.jpg",
-                description: "Stay refreshed throughout the day."
+                description: "Stay refreshed throughout the day.",
+                pdf: "../PDF/Giftora_Insulated_Water_Bottle.pdf"
             },
             {
                 name: "Executive Diary",
                 image: "03-leather-notebook.jpg",
-                description: "Plan better and stay organized."
+                description: "Plan better and stay organized.",
+                pdf: "../PDF/Giftora_Diary_Only.pdf"
             },
             {
                 name: "Premium Pen Set",
                 image: "04-premium-pen-set.jpg",
-                description: "Write with elegance and style."
+                description: "Write with elegance and style.",
+                pdf: "../PDF/Giftora_Pen_Only.pdf"
             },
             {
                 name: "Designer Coffee Mug",
                 image: "05-marble-coffee-mug.jpg",
-                description: "A stylish gift for everyday use."
+                description: "A stylish gift for everyday use.",
+                pdf: "../PDF/Giftora_Designer_Coffee_Mug.pdf"
             },
             {
                 name: "Desk Organizer",
@@ -282,7 +287,8 @@
             {
                 name: "Desk Clock",
                 image: "10-desk-clock.jpg",
-                description: "A timeless addition to any desk."
+                description: "A timeless addition to any desk.",
+                pdf: "../PDF/Giftora_Desk_Clock.pdf"
             },
             {
                 name: "Indoor Plant",
@@ -297,17 +303,20 @@
             {
                 name: "Power Bank",
                 image: "13-power-bank.jpg",
-                description: "Stay connected while on the move."
+                description: "Stay connected while on the move.",
+                pdf: "../PDF/Giftora_Power_Bank.pdf"
             },
             {
                 name: "Premium Pendrive",
                 image: "14-pendrive.jpg",
-                description: "A compact and useful corporate gift."
+                description: "A compact and useful corporate gift.",
+                pdf: "../PDF/Giftora_Premium_Pendrive.pdf"
             },
             {
                 name: "Corporate Backpack",
                 image: "15-corporate-backpack.jpg",
-                description: "A practical companion for daily travel."
+                description: "A practical companion for daily travel.",
+                pdf: "../PDF/Giftora_Corporate_Backpack.pdf"
             },
             {
                 name: "Cookie Gift Box",
@@ -327,7 +336,8 @@
             {
                 name: "Motivational Desk Frame",
                 image: "19-motivational-desk-frame.jpg",
-                description: "Inspiration for every workspace."
+                description: "Inspiration for every workspace.",
+                pdf: "../PDF/Giftora_Motivational_Desk_Frame.pdf"
             },
             {
                 name: "Crystal Glass Set",
@@ -337,7 +347,8 @@
             {
                 name: "Travel Tumbler",
                 image: "21-travel-tumbler.jpg",
-                description: "Enjoy your favourite drinks anywhere."
+                description: "Enjoy your favourite drinks anywhere.",
+                pdf: "../PDF/Giftora_Travel_Tumbler.pdf"
             },
             {
                 name: "Premium Perfume",
@@ -347,12 +358,14 @@
             {
                 name: "Mobile Stand",
                 image: "23-mobile-stand.jpg",
-                description: "A handy accessory for every desk."
+                description: "A handy accessory for every desk.",
+                pdf: "../PDF/Giftora_Mobile_Stand.pdf"
             },
             {
                 name: "Eco-Friendly Gift Bag",
                 image: "24-eco-friendly-gift-bag.jpg",
-                description: "A thoughtful and sustainable choice."
+                description: "A thoughtful and sustainable choice.",
+                pdf: "../PDF/Giftora_Eco_Friendly_Gift_Bag.pdf"
             }
         ];
 
@@ -372,7 +385,7 @@
             filteredProducts.forEach(product => {
                 productContainer.innerHTML += `
             <div class="col-sm-6 col-lg-4 col-xl-3">
-                <div class="card product-card">
+               <div class="card product-card" data-pdf="${product.pdf || ''}">
                     <img src="../Image/Product/${product.image}"
                          class="card-img-top"
                          alt="${product.name}"
@@ -393,6 +406,24 @@
 
             noProducts.hidden = filteredProducts.length !== 0;
         }
+
+        productContainer.addEventListener("click", function (event) {
+
+            // Enquire Now button par click ho to PDF open na ho
+            if (event.target.closest(".product-btn")) {
+                return;
+            }
+
+            const card = event.target.closest(".product-card");
+
+            if (!card || !card.dataset.pdf) {
+                return;
+            }
+
+            window.open(card.dataset.pdf, "_blank");
+
+        });
+
         productSearch.addEventListener("input", function () {
             displayProducts(this.value);
         });

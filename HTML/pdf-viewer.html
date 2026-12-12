@@ -1,6 +1,7 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,28 +15,40 @@
         body {
             margin: 0;
             font-family: Arial, sans-serif;
-            background: #fffaf8;
+            background: #f3f3f3;
         }
 
         .viewer-header {
             background: #8e3f5b;
             color: white;
-            padding: 14px 18px;
-            font-size: 18px;
+            padding: 15px 18px;
+            font-size: 20px;
             font-weight: bold;
+            position: sticky;
+            top: 0;
+            z-index: 10;
         }
 
-        #pdfFrame {
-            width: 100%;
-            height: calc(100vh - 52px);
-            border: none;
-            display: block;
-            background: white;
-        }
-
-        #errorMessage {
-            padding: 25px;
+        #status {
             text-align: center;
+            padding: 25px 12px;
+            color: #555;
+        }
+
+        #pdfContainer {
+            width: 100%;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 12px;
+        }
+
+        .pdf-page {
+            display: block;
+            width: 100%;
+            height: auto;
+            margin: 0 auto 14px;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
         }
     </style>
 </head>
@@ -46,25 +59,75 @@
         Giftora - Product Catalogue
     </div>
 
-    <iframe id="pdfFrame" title="Product PDF Catalogue"></iframe>
+    <div id="status">Loading catalogue...</div>
 
-    <p id="errorMessage" hidden>
-        Catalogue could not be opened.
-    </p>
+    <div id="pdfContainer"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
     <script>
+        const status = document.getElementById("status");
+        const container = document.getElementById("pdfContainer");
+
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
         const params = new URLSearchParams(window.location.search);
         const file = params.get("file");
 
-        if (file && file.startsWith("../PDF/") &&
-            !file.includes("..", 3)) {
+        async function loadPDF() {
+            try {
+                if (!file || !/^\.\.\/PDF\/[A-Za-z0-9_-]+\.pdf$/i.test(file)) {
+                    throw new Error("Invalid catalogue file.");
+                }
 
-            document.getElementById("pdfFrame").src = file;
+                const pdf = await pdfjsLib.getDocument(file).promise;
 
-        } else {
-            document.getElementById("pdfFrame").hidden = true;
-            document.getElementById("errorMessage").hidden = false;
+                status.textContent = "";
+
+                for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+
+                    const page = await pdf.getPage(pageNumber);
+
+                    const originalViewport = page.getViewport({ scale: 1 });
+
+                    const availableWidth = container.clientWidth - 24;
+                    const scale = availableWidth / originalViewport.width;
+
+                    const viewport = page.getViewport({ scale });
+
+                    const outputScale = window.devicePixelRatio || 1;
+
+                    const canvas = document.createElement("canvas");
+                    canvas.className = "pdf-page";
+
+                    const context = canvas.getContext("2d");
+
+                    canvas.width = Math.floor(viewport.width * outputScale);
+                    canvas.height = Math.floor(viewport.height * outputScale);
+
+                    canvas.style.width = viewport.width + "px";
+                    canvas.style.height = viewport.height + "px";
+
+                    container.appendChild(canvas);
+
+                    await page.render({
+                        canvasContext: context,
+                        viewport: viewport,
+                        transform: outputScale !== 1
+                            ? [outputScale, 0, 0, outputScale, 0, 0]
+                            : null
+                    }).promise;
+                }
+
+            } catch (error) {
+                console.error(error);
+                status.textContent =
+                    "Sorry, catalogue could not be displayed. Please try again.";
+            }
         }
+
+        loadPDF();
     </script>
 
 </body>

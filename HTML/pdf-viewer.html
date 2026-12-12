@@ -21,7 +21,7 @@
         .viewer-header {
             background: #8e3f5b;
             color: white;
-            padding: 15px 18px;
+            padding: 14px 18px;
             font-size: 20px;
             font-weight: bold;
             position: sticky;
@@ -29,9 +29,38 @@
             z-index: 10;
         }
 
+        .toolbar {
+            position: sticky;
+            top: 50px;
+            z-index: 9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 10px;
+            background: white;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        }
+
+        .toolbar button {
+            border: none;
+            background: #8e3f5b;
+            color: white;
+            padding: 9px 16px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        #zoomLevel {
+            font-size: 14px;
+            min-width: 45px;
+            text-align: center;
+        }
+
         #status {
             text-align: center;
-            padding: 25px 12px;
+            padding: 22px 12px;
             color: #555;
         }
 
@@ -42,13 +71,40 @@
             padding: 12px;
         }
 
-        .pdf-page {
-            display: block;
+        .page-wrapper {
             width: 100%;
-            height: auto;
+            min-height: 250px;
             margin: 0 auto 14px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
             background: white;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+            overflow: auto;
+        }
+
+        .pdf-page {
+            display: block;
+            max-width: none;
+            height: auto;
+        }
+
+        @media (max-width: 576px) {
+            .viewer-header {
+                font-size: 18px;
+            }
+
+            .toolbar {
+                top: 48px;
+            }
+
+            .toolbar button {
+                padding: 9px 14px;
+            }
+
+            #pdfContainer {
+                padding: 8px;
+            }
         }
     </style>
 </head>
@@ -57,6 +113,12 @@
 
     <div class="viewer-header">
         Giftora - Product Catalogue
+    </div>
+
+    <div class="toolbar">
+        <button id="zoomOut" type="button">−</button>
+        <span id="zoomLevel">100%</span>
+        <button id="zoomIn" type="button">+</button>
     </div>
 
     <div id="status">Loading catalogue...</div>
@@ -68,6 +130,7 @@
     <script>
         const status = document.getElementById("status");
         const container = document.getElementById("pdfContainer");
+        const zoomLevel = document.getElementById("zoomLevel");
 
         pdfjsLib.GlobalWorkerOptions.workerSrc =
             "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -75,57 +138,183 @@
         const params = new URLSearchParams(window.location.search);
         const file = params.get("file");
 
+        let pdfDocument = null;
+        let zoom = 1;
+        let pageObserver = null;
+        const pageStates = [];
+
+        function renderPage(pageNumber) {
+            const state = pageStates[pageNumber - 1];
+
+            if (!state || state.rendering || !state.visible) return;
+
+            state.rendering = true;
+
+            state.renderTask?.cancel();
+
+            pdfDocument.getPage(pageNumber).then(page => {
+
+                if (!state.visible) {
+                    state.rendering = false;
+                    return;
+                }
+
+                const baseViewport = page.getViewport({ scale: 1 });
+
+                const availableWidth = Math.max(250, container.clientWidth - 16);
+
+                const fitScale = availableWidth / baseViewport.width;
+
+                const displayScale = fitScale * zoom;
+
+                const viewport = page.getViewport({
+                    scale: displayScale
+                });
+
+                const outputScale = Math.min(
+                    window.devicePixelRatio || 1,
+                    2
+                );
+
+                const canvas = state.canvas;
+                const context = canvas.getContext("2d");
+
+                canvas.width = Math.floor(viewport.width * outputScale);
+                canvas.height = Math.floor(viewport.height * outputScale);
+
+                canvas.style.width = viewport.width + "px";
+                canvas.style.height = viewport.height + "px";
+
+                state.wrapper.style.minHeight = viewport.height + "px";
+
+                state.renderTask = page.render({
+                    canvasContext: context,
+                    viewport: viewport,
+                    transform: [
+                        outputScale, 0,
+                        0, outputScale,
+                        0, 0
+                    ]
+                });
+
+                state.renderTask.promise
+                    .catch(error => {
+                        if (error.name !== "RenderingCancelledException") {
+                            console.error(error);
+                        }
+                    })
+                    .finally(() => {
+                        state.rendering = false;
+                    });
+
+            }).catch(error => {
+                console.error(error);
+                state.rendering = false;
+            });
+        }
+
+        function setupPageObserver() {
+
+            pageObserver = new IntersectionObserver(entries => {
+
+                entries.forEach(entry => {
+
+                    const pageNumber = Number(
+                        entry.target.dataset.page
+                    );
+
+                    const state = pageStates[pageNumber - 1];
+
+                    if (!state) return;
+
+                    state.visible = entry.isIntersecting;
+
+                    if (state.visible) {
+                        renderPage(pageNumber);
+                    }
+
+                });
+
+            }, {
+                rootMargin: "500px 0px"
+            });
+
+            pageStates.forEach(state => {
+                pageObserver.observe(state.wrapper);
+            });
+        }
+
         async function loadPDF() {
             try {
+
                 if (!file || !/^\.\.\/PDF\/[A-Za-z0-9_-]+\.pdf$/i.test(file)) {
                     throw new Error("Invalid catalogue file.");
                 }
 
-                const pdf = await pdfjsLib.getDocument(file).promise;
+                pdfDocument = await pdfjsLib.getDocument(file).promise;
 
                 status.textContent = "";
 
-                for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+                for (
+                    let pageNumber = 1;
+                    pageNumber <= pdfDocument.numPages;
+                    pageNumber++
+                ) {
 
-                    const page = await pdf.getPage(pageNumber);
-
-                    const originalViewport = page.getViewport({ scale: 1 });
-
-                    const availableWidth = container.clientWidth - 24;
-                    const scale = availableWidth / originalViewport.width;
-
-                    const viewport = page.getViewport({ scale });
-
-                    const outputScale = window.devicePixelRatio || 1;
+                    const wrapper = document.createElement("div");
+                    wrapper.className = "page-wrapper";
+                    wrapper.dataset.page = pageNumber;
 
                     const canvas = document.createElement("canvas");
                     canvas.className = "pdf-page";
 
-                    const context = canvas.getContext("2d");
+                    wrapper.appendChild(canvas);
+                    container.appendChild(wrapper);
 
-                    canvas.width = Math.floor(viewport.width * outputScale);
-                    canvas.height = Math.floor(viewport.height * outputScale);
-
-                    canvas.style.width = viewport.width + "px";
-                    canvas.style.height = viewport.height + "px";
-
-                    container.appendChild(canvas);
-
-                    await page.render({
-                        canvasContext: context,
-                        viewport: viewport,
-                        transform: outputScale !== 1
-                            ? [outputScale, 0, 0, outputScale, 0, 0]
-                            : null
-                    }).promise;
+                    pageStates.push({
+                        wrapper,
+                        canvas,
+                        visible: false,
+                        rendering: false,
+                        renderTask: null
+                    });
                 }
 
+                setupPageObserver();
+
             } catch (error) {
+
                 console.error(error);
+
                 status.textContent =
                     "Sorry, catalogue could not be displayed. Please try again.";
             }
         }
+
+        function changeZoom(amount) {
+
+            zoom = Math.min(2.5, Math.max(0.7, zoom + amount));
+
+            zoomLevel.textContent =
+                Math.round(zoom * 100) + "%";
+
+            pageStates.forEach((state, index) => {
+
+                if (state.visible) {
+                    state.rendering = false;
+                    renderPage(index + 1);
+                }
+
+            });
+        }
+
+        document.getElementById("zoomIn").addEventListener("click", () => {
+            changeZoom(0.25);
+        });
+
+        document.getElementById("zoomOut").addEventListener("click", () => {
+            changeZoom(-0.25);
+        });
 
         loadPDF();
     </script>
